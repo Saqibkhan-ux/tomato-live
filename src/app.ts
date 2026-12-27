@@ -18,6 +18,7 @@ app.set("trust proxy", 1); // real client IP behind the host's proxy
 app.use(express.json({ verify: (req, _res, buf) => { (req as any).rawBody = buf; } }));
 
 app.get("/health", async (_req, res) => { await db.query("SELECT 1"); res.json({ ok: true }); });
+app.get("/", (_req, res) => res.redirect("/docs"));
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.use("/api/auth", auth);
 // EventSource can't send headers, so the stream also accepts ?token=
