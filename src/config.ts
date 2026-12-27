@@ -8,6 +8,7 @@ export const config = {
   databaseUrl: required("DATABASE_URL"),
   jwtSecret: required("JWT_SECRET"),
   evalHooks: process.env.ENABLE_EVAL_HOOKS === "true",
+  webhookSecret: required("PAYMENT_WEBHOOK_SECRET"),
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
 };

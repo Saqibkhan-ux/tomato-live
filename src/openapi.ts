@@ -9,6 +9,29 @@ export const openapi = {
   info: { title: "Tomato Live API", version: "0.1.0" },
   components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
   paths: {
+    "/api/orders": { post: {
+      summary: "Create an order (customer)", security: [{ bearer: [] }],
+      parameters: [{ in: "header", name: "Idempotency-Key", required: true, schema: s }],
+      requestBody: body({ restaurant_id: s, items: { type: "array", items: { type: "object", properties: { name: s, qty: n, price: n } } } }, ["restaurant_id", "items"]),
+      responses: { 201: { description: "Order" }, 422: { description: "Key reused or unknown restaurant" } },
+    } },
+    "/api/orders/{id}": { get: {
+      summary: "Get an order", security: [{ bearer: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: s }],
+      responses: { 200: { description: "Order" }, 404: { description: "Not found" } },
+    } },
+    "/api/orders/{id}/status": { post: {
+      summary: "Change order status", security: [{ bearer: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: s }],
+      requestBody: body({ status: s }, ["status"]),
+      responses: { 200: { description: "Order" }, 403: { description: "Wrong role" }, 409: { description: "Illegal transition or unpaid" } },
+    } },
+    "/api/payments/webhook": { post: {
+      summary: "Signed payment webhook",
+      parameters: [{ in: "header", name: "X-Signature", required: true, schema: s }],
+      requestBody: body({ id: s, type: s, data: { type: "object" } }, ["id", "type", "data"]),
+      responses: { 200: { description: "Processed" }, 401: { description: "Bad or stale signature" }, 409: { description: "Duplicate event" } },
+    } },
     "/api/auth/register": { post: {
       summary: "Register a customer, restaurant or rider",
       requestBody: body({ email: s, password: s, role: s, lat: n, lng: n }, ["email", "password", "role"]),
