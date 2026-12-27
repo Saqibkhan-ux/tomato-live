@@ -13,5 +13,11 @@ Order dispatch and live tracking backend (Node.js, TypeScript, PostgreSQL, Redis
 - [x] Stage 1: setup, schema, auth and roles, error format, test actors, docs
 - [x] Stage 2: orders, state machine, payment webhook
 - [x] Stage 3: rider locations, dispatch
-- [ ] Stage 4: live tracking, ETA, AI support
+- [x] Stage 4: live tracking, ETA, AI support
 - [ ] Stage 5: race tests, simulator, deployment
+
+## Live tracking
+`GET /api/orders/:id/track` (Bearer header or `?token=`) sends `status` and `location` events and closes after delivery or cancellation.
+
+## AI support
+Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`). Without it, or if Gemini fails, a template answer built from the database is returned.

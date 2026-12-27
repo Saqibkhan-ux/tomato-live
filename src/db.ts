@@ -43,7 +43,23 @@ CREATE TABLE IF NOT EXISTS payment_events (
   id text PRIMARY KEY,
   order_id uuid NOT NULL REFERENCES orders(id),
   received_at timestamptz NOT NULL DEFAULT now()
-);`;
+);
+CREATE TABLE IF NOT EXISTS order_events (
+  id bigserial PRIMARY KEY,
+  order_id uuid NOT NULL REFERENCES orders(id),
+  status text NOT NULL,
+  at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS order_events_order ON order_events(order_id, id);
+CREATE OR REPLACE FUNCTION log_order_status() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO order_events (order_id, status) VALUES (NEW.id, NEW.status);
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE OR REPLACE TRIGGER orders_status_log AFTER INSERT OR UPDATE ON orders
+  FOR EACH ROW EXECUTE FUNCTION log_order_status();`;
 
 export async function migrate() {
   await db.query(schema);

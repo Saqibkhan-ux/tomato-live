@@ -9,6 +9,20 @@ export const openapi = {
   info: { title: "Tomato Live API", version: "0.1.0" },
   components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
   paths: {
+    "/api/orders/{id}/track": { get: {
+      summary: "Live tracking (SSE): status and location events", security: [{ bearer: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: s }, { in: "query", name: "token", schema: s }],
+      responses: { 200: { description: "text/event-stream" } },
+    } },
+    "/api/support/ask": { post: {
+      summary: "Ask about your order", security: [{ bearer: [] }],
+      requestBody: body({ question: s, order_id: s }, ["question"]),
+      responses: { 200: { description: "Answer grounded in order data" } },
+    } },
+    "/api/support/delays": { get: {
+      summary: "Late orders with reasons (admin)", security: [{ bearer: [] }],
+      responses: { 200: { description: "Late orders" } },
+    } },
     "/api/riders/{id}/location": { post: {
       summary: "Rider location ping", security: [{ bearer: [] }],
       parameters: [{ in: "path", name: "id", required: true, schema: s }],

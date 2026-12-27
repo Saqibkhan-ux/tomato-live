@@ -11,6 +11,8 @@ export const config = {
   webhookSecret: required("PAYMENT_WEBHOOK_SECRET"),
   redisUrl: required("REDIS_URL"),
   radiusKm: Number(process.env.DISPATCH_RADIUS_KM ?? 5),
+  geminiKey: process.env.GEMINI_API_KEY,
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
 };
