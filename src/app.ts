@@ -1,0 +1,24 @@
+import express from "express";
+import swaggerUi from "swagger-ui-express";
+import { auth, requireRole } from "./auth";
+import { config } from "./config";
+import { db } from "./db";
+import { AppError, errorHandler } from "./errors";
+import { evalHooks } from "./eval";
+import { openapi } from "./openapi";
+
+export const app = express();
+// keep the raw bytes: the payment webhook signature is computed over them
+app.use(express.json({ verify: (req, _res, buf) => { (req as any).rawBody = buf; } }));
+
+app.get("/health", async (_req, res) => { await db.query("SELECT 1"); res.json({ ok: true }); });
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
+app.use("/api/auth", auth);
+app.get("/api/me", requireRole("customer", "restaurant", "rider", "admin"), async (_req, res) => {
+  const { rows } = await db.query("SELECT id,role,email FROM users WHERE id=$1", [res.locals.user.id]);
+  if (!rows[0]) throw new AppError(404, "NOT_FOUND", "User not found");
+  res.json(rows[0]);
+});
+if (config.evalHooks) app.use("/api/eval", evalHooks);
+app.use(() => { throw new AppError(404, "NOT_FOUND", "Route not found"); });
+app.use(errorHandler);
