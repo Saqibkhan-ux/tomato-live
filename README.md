@@ -1,52 +1,57 @@
 # Tomato Live
 
-Order dispatch and live tracking backend (Node.js, TypeScript, PostgreSQL, Redis, BullMQ).
+Order dispatch and live tracking backend: Node.js, TypeScript, PostgreSQL, Redis, BullMQ, Gemini.
 
-## Live demo
-- API base URL: https://tomato-live-zpzy.onrender.com
+- Live: https://tomato-live-zpzy.onrender.com
 - API docs: https://tomato-live-zpzy.onrender.com/docs
-- Health check: https://tomato-live-zpzy.onrender.com/health
 
 The server runs on a free plan, so the first request after a quiet period may take up to a minute.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
-## Run locally (Node 22+, Docker)
-    cp .env.example .env      # then change the secrets
+## Setup (Node 22+, Docker)
+    cp .env.example .env      # set JWT_SECRET, ADMIN_PASSWORD, GEMINI_API_KEY
     docker compose up -d
     npm ci
-    npm run dev               # docs at http://localhost:3000/docs
+    npm run dev               # http://localhost:3000/docs
     npm test
 
-## Live tracking
-`GET /api/orders/:id/track` (Bearer header or `?token=`) sends `status` and `location` events and closes after delivery or cancellation.
+Load test: `BASE_URL=http://localhost:3000 ORDERS=300 RIDERS=100 npm run simulate`
 
-## AI support
-Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`). Without it, or if Gemini fails, a template answer built from the database is returned.
+## Test logins (live demo)
+Send to `POST /api/auth/login`. Password for all three: `DemoPass123`
 
-## API
-Interactive docs at `/docs`.
+| Role | Email |
+|---|---|
+| Customer | customer@demo.com |
+| Restaurant | restaurant@demo.com |
+| Rider | rider@demo.com |
 
-- `POST /api/auth/register`, `POST /api/auth/login`
-- `POST /api/orders` (Idempotency-Key), `GET /api/orders/:id`, `POST /api/orders/:id/status`, `GET /api/orders/:id/track`
-- `POST /api/riders/:id/location`, `GET /api/riders/:id/offers`, `POST /api/riders/:id/offers/:offerId/accept`
-- `POST /api/payments/webhook`, `POST /api/support/ask`, `GET /api/support/delays` (admin)
-- `POST /api/eval/actors` (only with `ENABLE_EVAL_HOOKS=true`)
+Automated tests can also create actors with `POST /api/eval/actors`.
 
-## Design
-One deployable: API, BullMQ dispatch worker and SSE gateway. Postgres is the source of truth; Redis holds rider positions, the queue and rate limits.
+## Feature status
+| Item | Status |
+|---|---|
+| M1 Auth, roles, validation, one error format | Done |
+| M2 State machine, idempotent order creation | Done |
+| M3 Rider locations (Redis GEO), 60s offline | Done |
+| M4 Dispatch with 30s offers, safe under parallel load | Done |
+| M5 Live tracking (SSE) with ETA | Done |
+| M6 Signed, idempotent payment webhook | Done |
+| M7 AI support with tool calls, delay reasons | Done (delay reasons are rule-based) |
+| G1 Race tests | Done |
+| G2 Simulator | Done |
+| Bonus: rate limiting | Login/register and support only |
+| Bonus: route batching, surge-aware assignment | Not built |
 
-- **No double assignment:** accept locks the order row and assigns only if it has no rider. A partial unique index allows one open offer per order.
-- **Capacity:** open offers reserve capacity, the update checks `active_orders < capacity`, and a CHECK constraint backs it up.
-- **Late accept:** `expires_at` is checked inside the transaction, so it gets 409 even if the timeout job is late.
-- **Location writes:** Redis only. Riders silent for 60s are filtered out and swept.
-- **Rate limiting (bonus):** login/register 30 per minute per IP, support 20 per minute per customer.
+## AI usage log
+The code, tests, deployment config and these documents were written by Claude (Anthropic), stage by stage:
 
-## Assumptions and limits
-- Item prices come from the client (no menu in scope).
-- Restaurants accept manually, only after payment. A replayed webhook gets 409.
-- ETA uses straight-line distance, a fixed speed and a fixed prep time.
+1. Setup, schema, auth, test actors
+2. Orders, state machine, payment webhook
+3. Rider locations and dispatch
+4. Live tracking, ETA, AI support (first drafted for OpenAI, then moved to Gemini at my request)
+5. Simulator, rate limiting, Render blueprint
 
-## Load test
-    BASE_URL=http://localhost:3000 ORDERS=300 RIDERS=100 npm run simulate
+My part: chose the stack with Claude's suggestion, ran and tested each stage, set up GitHub and Render, configured secrets and verified the live deployment.
 
-## Deploy (Render)
-New > Blueprint > select this repo (`render.yaml`), then enter the secret values.
+At runtime, Gemini answers support questions using only order data returned by tools.
