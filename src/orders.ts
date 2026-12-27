@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireRole, Role } from "./auth";
 import { db, tx } from "./db";
+import { enqueueDispatch } from "./dispatch";
 import { AppError } from "./errors";
 
 const newOrder = z.object({
@@ -91,5 +92,7 @@ orders.post("/:id/status", requireRole("customer", "restaurant", "rider", "admin
     }
     return next;
   });
+  // queued, never dispatched inside the request; the reconciler covers a failed enqueue
+  if (status === "READY") enqueueDispatch(id).catch((e) => console.error("enqueue:", e.message));
   res.json(toOrder(updated));
 });

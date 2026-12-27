@@ -9,6 +9,22 @@ export const openapi = {
   info: { title: "Tomato Live API", version: "0.1.0" },
   components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } } },
   paths: {
+    "/api/riders/{id}/location": { post: {
+      summary: "Rider location ping", security: [{ bearer: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: s }],
+      requestBody: body({ lat: n, lng: n }, ["lat", "lng"]),
+      responses: { 200: { description: "Saved" } },
+    } },
+    "/api/riders/{id}/offers": { get: {
+      summary: "Open offers", security: [{ bearer: [] }],
+      parameters: [{ in: "path", name: "id", required: true, schema: s }],
+      responses: { 200: { description: "offers: offer_id, order_id" } },
+    } },
+    "/api/riders/{id}/offers/{offerId}/accept": { post: {
+      summary: "Accept an offer", security: [{ bearer: [] }],
+      parameters: ["id", "offerId"].map((name) => ({ in: "path", name, required: true, schema: s })),
+      responses: { 200: { description: "Accepted" }, 409: { description: "Expired, taken or at capacity" } },
+    } },
     "/api/orders": { post: {
       summary: "Create an order (customer)", security: [{ bearer: [] }],
       parameters: [{ in: "header", name: "Idempotency-Key", required: true, schema: s }],

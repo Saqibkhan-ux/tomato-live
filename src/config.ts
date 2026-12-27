@@ -9,6 +9,8 @@ export const config = {
   jwtSecret: required("JWT_SECRET"),
   evalHooks: process.env.ENABLE_EVAL_HOOKS === "true",
   webhookSecret: required("PAYMENT_WEBHOOK_SECRET"),
+  redisUrl: required("REDIS_URL"),
+  radiusKm: Number(process.env.DISPATCH_RADIUS_KM ?? 5),
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
 };

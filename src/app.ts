@@ -7,6 +7,7 @@ import { AppError, errorHandler } from "./errors";
 import { evalHooks } from "./eval";
 import { orders } from "./orders";
 import { payments } from "./payments";
+import { riders } from "./riders";
 import { openapi } from "./openapi";
 
 export const app = express();
@@ -18,6 +19,7 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.use("/api/auth", auth);
 app.use("/api/orders", orders);
 app.use("/api/payments", payments);
+app.use("/api/riders", riders);
 app.get("/api/me", requireRole("customer", "restaurant", "rider", "admin"), async (_req, res) => {
   const { rows } = await db.query("SELECT id,role,email FROM users WHERE id=$1", [res.locals.user.id]);
   if (!rows[0]) throw new AppError(404, "NOT_FOUND", "User not found");
