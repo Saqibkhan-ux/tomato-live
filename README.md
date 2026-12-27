@@ -2,6 +2,13 @@
 
 Order dispatch and live tracking backend (Node.js, TypeScript, PostgreSQL, Redis, BullMQ).
 
+## Live demo
+- API base URL: https://tomato-live-zpzy.onrender.com
+- API docs: https://tomato-live-zpzy.onrender.com/docs
+- Health check: https://tomato-live-zpzy.onrender.com/health
+
+The server runs on a free plan, so the first request after a quiet period may take up to a minute.
+
 ## Run locally (Node 22+, Docker)
     cp .env.example .env      # then change the secrets
     docker compose up -d
