@@ -2,6 +2,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert";
 import { app } from "../src/app";
 import { db, migrate } from "../src/db";
+import { redis } from "../src/redis";
 
 let base = "", server: ReturnType<typeof app.listen>;
 before(async () => {
@@ -9,7 +10,7 @@ before(async () => {
   server = app.listen(0);
   base = `http://localhost:${(server.address() as any).port}`;
 });
-after(async () => { server.close(); await db.end(); });
+after(async () => { server.close(); redis.disconnect(); await db.end(); });
 
 const post = (path: string, body: unknown) =>
   fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

@@ -13,6 +13,7 @@ import { track } from "./tracking";
 import { openapi } from "./openapi";
 
 export const app = express();
+app.set("trust proxy", 1); // real client IP behind the host's proxy
 // keep the raw bytes: the payment webhook signature is computed over them
 app.use(express.json({ verify: (req, _res, buf) => { (req as any).rawBody = buf; } }));
 

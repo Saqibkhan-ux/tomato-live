@@ -5,6 +5,7 @@ import { config } from "./config";
 import { db } from "./db";
 import { classifyDelay } from "./delays";
 import { AppError } from "./errors";
+import { rateLimit } from "./ratelimit";
 import { snapshots } from "./snapshot";
 
 // Tools are scoped to the signed-in customer: the model cannot read anyone else's order
@@ -65,7 +66,7 @@ async function askGemini(customer: string, question: string, orderId: string) {
 
 export const support = Router();
 
-support.post("/ask", requireRole("customer"), async (req, res) => {
+support.post("/ask", requireRole("customer"), rateLimit("support", 20), async (req, res) => {
   const body = z.object({ question: z.string().min(1).max(500), order_id: z.uuid().optional() }).parse(req.body);
   const customer = res.locals.user.id;
   const id = body.order_id ?? (await myOrders(customer))[0]?.order_id;

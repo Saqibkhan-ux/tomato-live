@@ -5,6 +5,7 @@ import { z } from "zod";
 import { config } from "./config";
 import { db } from "./db";
 import { AppError } from "./errors";
+import { rateLimit } from "./ratelimit";
 
 export type Role = "customer" | "restaurant" | "rider" | "admin";
 export const sign = (id: string, role: Role) =>
@@ -26,6 +27,7 @@ export const requireRole = (...roles: Role[]): RequestHandler => (req, res, next
 
 const credentials = z.object({ email: z.email().toLowerCase(), password: z.string().min(8).max(72) });
 export const auth = Router();
+auth.use(rateLimit("auth", 30));
 
 auth.post("/register", async (req, res) => {
   const body = credentials.extend({

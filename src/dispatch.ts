@@ -8,7 +8,7 @@ export const OFFER_SECONDS = 30;
 let queue: Queue | undefined, worker: Worker | undefined, timer: NodeJS.Timeout | undefined;
 
 export async function enqueueDispatch(orderId: string, delay = 0) {
-  await queue?.add("dispatch", { orderId }, { delay, removeOnComplete: true, removeOnFail: 100 });
+  await queue?.add("dispatch", { orderId }, { delay, deduplication: delay ? undefined : { id: orderId }, removeOnComplete: true, removeOnFail: 100 });
 }
 
 // Safe to run any number of times, in parallel, for the same order
@@ -21,7 +21,15 @@ export async function dispatchOrder(orderId: string) {
     await c.query("UPDATE offers SET status='EXPIRED' WHERE order_id=$1 AND status='PENDING' AND expires_at <= clock_timestamp()", [orderId]);
     if ((await c.query("SELECT 1 FROM offers WHERE order_id=$1 AND status='PENDING'", [orderId])).rowCount) return false;
 
-    for (const riderId of await nearbyRiders(o.lat, o.lng, config.radiusKm)) {
+    const nearby = await nearbyRiders(o.lat, o.lng, config.radiusKm);
+    // one query narrows the list to the nearest eligible riders, then each is locked and re-checked
+    const eligible = (await c.query(
+      `SELECT u.id FROM unnest($1::uuid[]) WITH ORDINALITY n(id,pos) JOIN users u ON u.id=n.id
+       WHERE u.role='rider'
+         AND u.active_orders + (SELECT count(*) FROM offers f WHERE f.rider_id=u.id AND f.status='PENDING' AND f.expires_at > now()) < u.capacity
+         AND NOT EXISTS (SELECT 1 FROM offers f WHERE f.rider_id=u.id AND f.order_id=$2 AND f.expires_at > now() - interval '60 seconds')
+       ORDER BY n.pos LIMIT 10`, [nearby, orderId])).rows;
+    for (const { id: riderId } of eligible) {
       // SKIP LOCKED: never wait for a rider another dispatcher is looking at (no deadlocks)
       const rider = (await c.query(
         "SELECT capacity, active_orders FROM users WHERE id=$1 AND role='rider' FOR NO KEY UPDATE SKIP LOCKED", [riderId])).rows[0];

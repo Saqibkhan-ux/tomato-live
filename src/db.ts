@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS payment_events (
   order_id uuid NOT NULL REFERENCES orders(id),
   received_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS offers_rider ON offers(rider_id, status);
+CREATE INDEX IF NOT EXISTS offers_order ON offers(order_id);
+CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at);
 CREATE TABLE IF NOT EXISTS order_events (
   id bigserial PRIMARY KEY,
   order_id uuid NOT NULL REFERENCES orders(id),

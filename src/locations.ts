@@ -11,7 +11,7 @@ export async function savePing(riderId: string, lat: number, lng: number) {
 // nearest first, online riders only
 export async function nearbyRiders(lat: number, lng: number, radiusKm: number): Promise<string[]> {
   const ids = (await redis.call("GEOSEARCH", GEO, "FROMLONLAT", lng, lat,
-    "BYRADIUS", radiusKm, "km", "ASC", "COUNT", 100)) as string[];
+    "BYRADIUS", radiusKm, "km", "ASC", "COUNT", 1000)) as string[];
   if (!ids.length) return [];
   const seen = (await redis.call("ZMSCORE", SEEN, ...ids)) as (string | null)[];
   const cutoff = Date.now() - OFFLINE_AFTER_MS;
